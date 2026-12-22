@@ -1,0 +1,162 @@
+{
+  "custom:01": {
+    "trap": "anti-join: NOT IN with NULLs in the inner column",
+    "wrongSqlExample": "SELECT COUNT(*) FROM users WHERE Id NOT IN (SELECT UserId FROM comments)"
+  },
+  "custom:02": {
+    "trap": "anti-join: NOT IN with NULLs in the inner column (self-reference)",
+    "wrongSqlExample": "SELECT COUNT(*) FROM posts WHERE PostTypeId = 1 AND Id NOT IN (SELECT ParentId FROM posts)"
+  },
+  "custom:03": {
+    "trap": "anti-join: NOT IN with NULLs in the inner column (anonymous votes)",
+    "wrongSqlExample": "SELECT Id FROM users WHERE Reputation > 10000 AND Id NOT IN (SELECT UserId FROM votes)"
+  },
+  "custom:04": {
+    "trap": "latest-per-entity with timestamp ties (badges)",
+    "wrongSqlExample": "SELECT b.UserId, b.Name FROM badges b JOIN (SELECT UserId, MAX(Date) AS d FROM badges WHERE UserId <= 300 GROUP BY UserId) m ON m.UserId = b.UserId AND m.d = b.Date"
+  },
+  "custom:05": {
+    "trap": "latest-per-entity with timestamp ties (post revisions)",
+    "wrongSqlExample": "SELECT h.PostId, h.Id FROM postHistory h JOIN (SELECT PostId, MAX(CreationDate) AS d FROM postHistory WHERE PostId IN (SELECT Id FROM posts WHERE PostTypeId = 1 AND Score >= 50) GROUP BY PostId) m ON m.PostId = h.PostId AND m.d = h.CreationDate"
+  },
+  "custom:06": {
+    "trap": "latest-per-entity with timestamp ties (day-granular votes)",
+    "wrongSqlExample": "SELECT v.UserId, v.VoteTypeId FROM votes v JOIN (SELECT UserId, MAX(CreationDate) AS d FROM votes WHERE UserId <= 500 GROUP BY UserId) m ON m.UserId = v.UserId AND m.d = v.CreationDate"
+  },
+  "custom:07": {
+    "trap": "top-N per group with ties at the cutoff (RANK, per year)",
+    "wrongSqlExample": "WITH r AS (SELECT strftime('%Y', CreaionDate) AS y, Id, ROW_NUMBER() OVER (PARTITION BY strftime('%Y', CreaionDate) ORDER BY Score DESC, Id) AS rn FROM posts WHERE PostTypeId = 1) SELECT y, Id FROM r WHERE rn <= 7"
+  },
+  "custom:08": {
+    "trap": "top-N with ties at the cutoff (global, by vote count)",
+    "wrongSqlExample": "SELECT PostId, COUNT(*) AS n FROM votes GROUP BY PostId ORDER BY n DESC, PostId LIMIT 4"
+  },
+  "custom:09": {
+    "trap": "ratio: integer division in a percentage",
+    "wrongSqlExample": "SELECT COUNT(AcceptedAnswerId) * 100 / COUNT(*) FROM posts WHERE PostTypeId = 1"
+  },
+  "custom:10": {
+    "trap": "ratio: integer division and divide-by-zero",
+    "wrongSqlExample": "SELECT Id, UpVotes / DownVotes FROM users WHERE Id <= 40"
+  },
+  "custom:11": {
+    "trap": "average including zero-activity entities (badges per user)",
+    "wrongSqlExample": "SELECT ROUND(AVG(n), 2) FROM (SELECT COUNT(*) AS n FROM badges GROUP BY UserId)"
+  },
+  "custom:12": {
+    "trap": "average including zero-activity entities (comments per question)",
+    "wrongSqlExample": "SELECT ROUND(AVG(n), 2) FROM (SELECT COUNT(*) AS n FROM comments c JOIN posts p ON p.Id = c.PostId WHERE p.PostTypeId = 1 GROUP BY c.PostId)"
+  },
+  "custom:13": {
+    "trap": "date window: month end with text timestamps",
+    "wrongSqlExample": "SELECT COUNT(*) FROM posts WHERE CreaionDate BETWEEN '2013-03-01' AND '2013-03-31'"
+  },
+  "custom:14": {
+    "trap": "date window: inclusive last day with text timestamps",
+    "wrongSqlExample": "SELECT COUNT(*) FROM badges WHERE Date BETWEEN '2013-05-06' AND '2013-05-12'"
+  },
+  "custom:15": {
+    "trap": "date window: elapsed time vs same calendar day",
+    "wrongSqlExample": "SELECT COUNT(*) FROM comments c JOIN users u ON u.Id = c.UserId WHERE date(c.CreationDate) = date(u.CreationDate)"
+  },
+  "custom:16": {
+    "trap": "LIKE: tag inside a delimited list (substring over-match)",
+    "wrongSqlExample": "SELECT COUNT(*) FROM posts WHERE Tags LIKE '%r%'"
+  },
+  "custom:17": {
+    "trap": "LIKE: underscore is a wildcard",
+    "wrongSqlExample": "SELECT COUNT(*) FROM users WHERE DisplayName LIKE '%_%'"
+  },
+  "custom:18": {
+    "trap": "string match: case and surrounding spaces",
+    "wrongSqlExample": "SELECT COUNT(*) FROM users WHERE DisplayName = 'Sarah'"
+  },
+  "custom:19": {
+    "trap": "conditional aggregation (COUNT counts the ELSE 0)",
+    "wrongSqlExample": "SELECT strftime('%Y', CreaionDate) AS y, COUNT(*) AS questions, COUNT(CASE WHEN ClosedDate IS NOT NULL THEN 1 ELSE 0 END) AS closed FROM posts WHERE PostTypeId = 1 GROUP BY y"
+  },
+  "custom:20": {
+    "trap": "join fan-out: two child tables joined at once",
+    "wrongSqlExample": "SELECT p.Id, COUNT(c.Id) AS comments, COUNT(v.Id) AS votes FROM posts p LEFT JOIN comments c ON c.PostId = p.Id LEFT JOIN votes v ON v.PostId = p.Id WHERE p.PostTypeId = 1 AND p.Score >= 100 GROUP BY p.Id"
+  },
+  "custom:21": {
+    "trap": "join fan-out: two child tables joined at once (users)",
+    "wrongSqlExample": "SELECT u.Id, COUNT(p.Id) AS posts, COUNT(b.Id) AS badges FROM users u LEFT JOIN posts p ON p.OwnerUserId = u.Id LEFT JOIN badges b ON b.UserId = u.Id WHERE u.Id <= 20 GROUP BY u.Id"
+  },
+  "custom:22": {
+    "trap": "NULL-safe comparison (<> drops NULL rows)",
+    "wrongSqlExample": "SELECT COUNT(*) FROM posts WHERE OwnerUserId <> LastEditorUserId"
+  },
+  "custom:23": {
+    "trap": "NULL-safe comparison (<> across a join)",
+    "wrongSqlExample": "SELECT COUNT(*) FROM comments c JOIN posts p ON p.Id = c.PostId WHERE c.UserId <> p.OwnerUserId"
+  },
+  "custom:24": {
+    "trap": "NULL-safe negation (NOT BETWEEN drops NULL ages)",
+    "wrongSqlExample": "SELECT COUNT(*) FROM users WHERE Age NOT BETWEEN 13 AND 18"
+  },
+  "custom:25": {
+    "trap": "share of total with integer division",
+    "wrongSqlExample": "SELECT SUM(CASE WHEN Reputation >= 10000 THEN Reputation ELSE 0 END) * 100 / SUM(Reputation) FROM users"
+  },
+  "custom:26": {
+    "trap": "share of total: denominator restricted to the relevant subset",
+    "wrongSqlExample": "SELECT ROUND(100.0 * SUM(VoteTypeId = 2) / (SELECT COUNT(*) FROM votes), 2) FROM votes"
+  },
+  "custom:27": {
+    "trap": "overlap between two entities (set intersection, distinct)",
+    "wrongSqlExample": "SELECT a.Name FROM badges a JOIN badges b ON b.Name = a.Name WHERE a.UserId = 5 AND b.UserId = 8"
+  },
+  "custom:28": {
+    "trap": "overlap between two entities (both conditions on different rows)",
+    "wrongSqlExample": "SELECT COUNT(DISTINCT UserId) FROM badges WHERE Name IN ('Supporter', 'Scholar')"
+  },
+  "custom:29": {
+    "trap": "anti-join: NOT IN with NULLs in the inner column",
+    "wrongSqlExample": "SELECT COUNT(*) FROM \"order\" WHERE account_to NOT IN (SELECT account FROM trans)"
+  },
+  "custom:30": {
+    "trap": "latest-per-entity with timestamp ties (date-only column)",
+    "wrongSqlExample": "SELECT t.account_id, t.balance FROM trans t JOIN (SELECT account_id, MAX(date) AS d FROM trans WHERE account_id IN (SELECT account_id FROM loan WHERE status = 'D') GROUP BY account_id) m ON m.account_id = t.account_id AND m.d = t.date"
+  },
+  "custom:31": {
+    "trap": "top-N with ties at the cutoff (districts by account count)",
+    "wrongSqlExample": "SELECT district_id FROM account GROUP BY district_id ORDER BY COUNT(*) DESC, district_id LIMIT 10"
+  },
+  "custom:32": {
+    "trap": "ratio: integer division and divide-by-zero",
+    "wrongSqlExample": "SELECT a.district_id, SUM(l.status IN ('B', 'D')) / SUM(l.status = 'A') FROM loan l JOIN account a ON a.account_id = l.account_id GROUP BY a.district_id"
+  },
+  "custom:33": {
+    "trap": "ratio: integer division",
+    "wrongSqlExample": "SELECT district_id, SUM(gender = 'F') / SUM(gender = 'M') FROM client GROUP BY district_id"
+  },
+  "custom:34": {
+    "trap": "average including zero-activity entities (loans per account)",
+    "wrongSqlExample": "SELECT ROUND(AVG(n), 4) FROM (SELECT COUNT(*) AS n FROM loan GROUP BY account_id)"
+  },
+  "custom:35": {
+    "trap": "date window: inclusive day-count boundary on text dates",
+    "wrongSqlExample": "SELECT COUNT(*) FROM loan l JOIN account a ON a.account_id = l.account_id WHERE julianday(l.date) - julianday(a.date) < 365"
+  },
+  "custom:36": {
+    "trap": "conditional aggregation (COUNT counts the ELSE 0)",
+    "wrongSqlExample": "SELECT duration, COUNT(CASE WHEN status IN ('A', 'B') THEN 1 ELSE 0 END) AS finished, COUNT(CASE WHEN status IN ('C', 'D') THEN 1 ELSE 0 END) AS running FROM loan GROUP BY duration"
+  },
+  "custom:37": {
+    "trap": "conditional aggregation (AVG over ELSE 0 dilutes)",
+    "wrongSqlExample": "SELECT SUBSTR(date, 1, 4) AS y, ROUND(AVG(CASE WHEN status = 'D' THEN amount ELSE 0 END), 2) FROM loan GROUP BY y"
+  },
+  "custom:38": {
+    "trap": "share of total with integer division",
+    "wrongSqlExample": "SELECT SUM(CASE WHEN status = 'C' THEN amount ELSE 0 END) * 100 / SUM(amount) FROM loan"
+  },
+  "custom:39": {
+    "trap": "join fan-out: one-to-many dispositions inflate a SUM",
+    "wrongSqlExample": "SELECT a.district_id, SUM(l.amount) FROM loan l JOIN account a ON a.account_id = l.account_id JOIN disp d ON d.account_id = a.account_id GROUP BY a.district_id"
+  },
+  "custom:40": {
+    "trap": "overlap between two entities (set intersection across tables)",
+    "wrongSqlExample": "SELECT DISTINCT a.district_id FROM card c JOIN disp d ON d.disp_id = c.disp_id JOIN account a ON a.account_id = d.account_id JOIN loan l ON l.account_id = a.account_id WHERE c.type = 'gold' AND l.status = 'D'"
+  }
+}

@@ -1,0 +1,102 @@
+# Playbook rules. `deterministic` rules are implemented in code; `gate` rules are
+# judged by the decision model / reviewer from the question and result preview.
+- id: schema.exists
+  description: Every table and column referenced in the query must exist in the schema; never invent identifiers.
+  check: deterministic
+  severity: error
+  dialect: any
+- id: join.qualified-columns
+  description: In queries that use more than one table, qualify every column with its table alias.
+  check: deterministic
+  severity: warn
+  dialect: any
+- id: null.not-in-nullable
+  description: Do not use NOT IN with a subquery whose column can be NULL; use NOT EXISTS instead.
+  check: deterministic
+  severity: error
+  dialect: any
+- id: math.integer-division
+  description: When dividing two integer expressions, CAST one side to REAL (or multiply by 1.0) because SQLite truncates integer division.
+  check: deterministic
+  severity: error
+  dialect: sqlite
+- id: exec.explain
+  description: The query must pass EXPLAIN, meaning it parses and plans against the real schema.
+  check: deterministic
+  severity: error
+  dialect: any
+- id: exec.read-only
+  description: The query must be a single SELECT or WITH ... SELECT statement and must not modify data.
+  check: deterministic
+  severity: error
+  dialect: any
+- id: order.limit-without-order-by
+  description: A LIMIT must be paired with an ORDER BY, otherwise the rows returned are arbitrary.
+  check: deterministic
+  severity: warn
+  dialect: any
+- id: order.no-tiebreaker
+  description: When ordering and limiting, end the ORDER BY with a unique column so ties resolve the same way every time.
+  check: deterministic
+  severity: warn
+  dialect: any
+- id: select.star
+  description: List the needed columns explicitly instead of SELECT *.
+  check: deterministic
+  severity: warn
+  dialect: any
+- id: filter.before-limit
+  description: Exclusion and visibility conditions (deleted, private, cancelled, test rows) must be applied in the same query before LIMIT, not after.
+  check: gate
+  severity: error
+  dialect: any
+- id: null.empty-string-missing
+  description: If a text column may use an empty string to mean missing, treat both NULL and '' as missing when filtering or counting.
+  check: gate
+  severity: warn
+  dialect: any
+- id: enum.resolve-codes
+  description: Resolve coded status or type values through a lookup table or the evidence text; never guess what a numeric code means.
+  check: gate
+  severity: error
+  dialect: any
+- id: source.authoritative-table
+  description: Prefer the full, authoritative table over a partial or derived summary table, and use LEFT JOIN when the other side may lack rows.
+  check: gate
+  severity: error
+  dialect: any
+- id: join.correct-key
+  description: Join on the column that actually references the other table's key, especially when several id columns could match.
+  check: gate
+  severity: error
+  dialect: any
+- id: answer.granularity
+  description: The result must have one row per the entity the question asks about (per user, per month, overall) and no duplicates from join fan-out.
+  check: gate
+  severity: error
+  dialect: any
+- id: answer.columns-match
+  description: Return exactly the columns the question asks for, in the order asked, with no extra helper columns.
+  check: gate
+  severity: error
+  dialect: any
+- id: answer.non-empty
+  description: A result that is unexpectedly empty (or all NULL) usually means a wrong filter, value spelling or join; treat it as a failure unless the question implies it.
+  check: gate
+  severity: error
+  dialect: any
+- id: answer.evidence-literal
+  description: Use the exact value strings, column names and formulas given in the evidence text instead of paraphrasing them.
+  check: gate
+  severity: error
+  dialect: any
+- id: answer.ties
+  description: For "the highest/lowest/most" questions, decide whether all tied rows should be returned and use the matching form.
+  check: gate
+  severity: warn
+  dialect: any
+- id: answer.plausible-magnitude
+  description: Counts, sums and ratios must have a plausible magnitude (percentages between 0 and 100, counts not larger than the source table).
+  check: gate
+  severity: warn
+  dialect: any

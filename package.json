@@ -1,0 +1,34 @@
+{
+  "name": "narrow-sql",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.2.1",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "pnpm --filter @narrow-sql/core typecheck",
+    "data:download": "tsx scripts/download-bird.ts",
+    "data:stats": "tsx scripts/data-stats.ts",
+    "pilot": "tsx packages/core/src/eval/pilot.ts",
+    "run:full": "tsx packages/core/src/eval/run-full.ts",
+    "demo": "tsx packages/core/src/eval/fixture-run.ts",
+    "custom:verify": "tsx scripts/verify-custom.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "better-sqlite3",
+      "esbuild"
+    ]
+  },
+  "dependencies": {
+    "yaml": "^2.8.0"
+  }
+}

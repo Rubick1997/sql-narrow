@@ -1,0 +1,9 @@
+node_modules/
+data/
+runs/
+.cache/
+docs/codebase-answers.md
+docs/codebase-questions.md
+docs/denylist.txt
+*.log
+.env
